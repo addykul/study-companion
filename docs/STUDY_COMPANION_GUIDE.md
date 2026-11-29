@@ -261,7 +261,7 @@ For ongoing development and publishing:
 
 ## 8. How this could deploy on AWS
 
-The frontend can be deployed automatically to S3 with the GitHub Actions workflow at [`.github/workflows/deploy-frontend.yml`](../.github/workflows/deploy-frontend.yml). It runs on pushes to `master` only when a file under `frontend/` changes. The backend and database AWS deployment in the architecture below are still learning targets; the workflow does not deploy them.
+The frontend can be deployed automatically to S3 and refreshed through CloudFront with the GitHub Actions workflow at [`.github/workflows/deploy-frontend.yml`](../.github/workflows/deploy-frontend.yml). It runs on pushes to `master` only when a file under `frontend/` changes. The backend and database AWS deployment in the architecture below are still learning targets; the workflow does not deploy them. The app build is allowed to use its local API URL if `VITE_API_BASE_URL` is not configured, so a backend/API problem will not prevent the static frontend deployment.
 
 To enable the frontend workflow, add these repository **Actions variables** in GitHub (`Settings` → `Secrets and variables` → `Actions` → `Variables`):
 
@@ -270,9 +270,10 @@ To enable the frontend workflow, add these repository **Actions variables** in G
 | `AWS_ROLE_ARN` | ARN of an IAM role configured to trust this repository's GitHub OIDC identity. |
 | `AWS_REGION` | AWS region used for the S3 bucket, such as `us-east-1`. |
 | `S3_BUCKET` | Name of the bucket that serves the frontend. |
-| `VITE_API_BASE_URL` | Public backend API base URL, including `/api`, such as `https://api.example.com/api`. |
+| `CLOUDFRONT_DISTRIBUTION_ID` | ID of the CloudFront distribution serving the site. |
+| `VITE_API_BASE_URL` | Optional public backend API URL ending in `/api`. If unset, the app uses `http://localhost:8080/api`, so API requests from the deployed site will fail until a public API is configured. |
 
-Configure AWS IAM's GitHub OIDC provider (`token.actions.githubusercontent.com`, audience `sts.amazonaws.com`) and scope the role trust to `repo:addykul/study-companion:ref:refs/heads/master`. Give the role `s3:ListBucket` on the frontend bucket and `s3:GetObject` / `s3:PutObject` on its objects. The workflow intentionally does not delete old or unrelated bucket objects. Confirm the bucket is configured for your existing website delivery setup, and allow the deployed frontend origin in the backend CORS configuration. The API URL is embedded into the Vite build at deployment time.
+GitHub OIDC assumes an IAM **role**, not an IAM user. Configure AWS IAM's GitHub OIDC provider (`token.actions.githubusercontent.com`, audience `sts.amazonaws.com`) and scope the role trust to `repo:addykul/study-companion:ref:refs/heads/master`. The IAM user is not used by this workflow; do not put user access keys into GitHub. Give the role `s3:ListBucket` on the frontend bucket, `s3:GetObject` / `s3:PutObject` on its objects, and `cloudfront:CreateInvalidation` on the target distribution. The workflow intentionally does not delete old S3 objects. CloudFront must already use this bucket as an origin and serve the `index.html` default root object. When the API is deployed later, set `VITE_API_BASE_URL` and allow the frontend origin in backend CORS configuration.
 
 ```mermaid
 flowchart LR
