@@ -29,7 +29,7 @@ function App() {
       <main className="main-area">
         <header className="topbar">
           <div className="breadcrumb"><span>Workspace</span><span className="crumb-slash">/</span><strong>{selectedCourse?.name ?? 'My learning'}</strong></div>
-          <div className="topbar-right"><span className="connection-dot" /> <span>Personal study space</span><span className="avatar">A</span></div>
+          <div className="topbar-right"><span className="connection-dot" /> <span>Personal study spacee</span><span className="avatar">A</span></div>
         </header>
 
         <div className="content-wrap">
